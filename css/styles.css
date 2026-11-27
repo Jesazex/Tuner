@@ -291,7 +291,16 @@ h2 { font-size: 26px; }
   font-family: var(--serif);
   font-size: 16px;
   font-variant-numeric: lining-nums;
+  white-space: nowrap;
 }
+.s-std {
+  font-family: var(--sans);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: rgba(244, 238, 230, 0.72);
+}
+.s-std.over { color: #ff4d3a; }
 .s-off { display: block; margin-top: 1px; font-size: 13px; }
 .s-off.plus { color: var(--up); }
 .s-off.minus { color: #9ec4d4; }
@@ -301,13 +310,7 @@ h2 { font-size: 26px; }
   flex: 1;
   display: flex;
   justify-content: center;
-  background:
-    linear-gradient(rgba(244, 238, 230, 0.1), rgba(244, 238, 230, 0.1)) center 18% / 100% 1px no-repeat,
-    linear-gradient(rgba(244, 238, 230, 0.08), rgba(244, 238, 230, 0.08)) center 34% / 100% 1px no-repeat,
-    linear-gradient(rgba(244, 238, 230, 0.08), rgba(244, 238, 230, 0.08)) center 50% / 100% 1px no-repeat,
-    linear-gradient(rgba(244, 238, 230, 0.07), rgba(244, 238, 230, 0.07)) center 66% / 100% 1px no-repeat,
-    linear-gradient(rgba(244, 238, 230, 0.07), rgba(244, 238, 230, 0.07)) center 82% / 100% 1px no-repeat,
-    transparent;
+  background: transparent;
 }
 .s-line {
   position: relative;

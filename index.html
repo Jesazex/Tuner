@@ -11,7 +11,7 @@
   <title>Tuner — гитарный тюнер</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="css/styles.css?v=31">
+  <link rel="stylesheet" href="css/styles.css?v=34">
 </head>
 <body>
   <div class="app">
@@ -52,6 +52,8 @@
       <div class="settings-body">
         <label class="hint" for="reference-select">Расчет относительно строя</label>
         <select id="reference-select" class="field"></select>
+        <button type="button" class="set-row on" id="std-offset-toggle" aria-pressed="true">Отклонение от стандарта</button>
+        <p class="hint">В скобках после ноты, если расчёт идёт не от стандарта.</p>
       </div>
     </main>
 
@@ -95,6 +97,6 @@
   <script src="js/music.js?v=31"></script>
   <script src="js/pitch-core.js?v=31"></script>
   <script src="js/synth-core.js?v=31"></script>
-  <script src="js/app.js?v=33"></script>
+  <script src="js/app.js?v=34"></script>
 </body>
 </html>

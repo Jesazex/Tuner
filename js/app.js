@@ -80,6 +80,7 @@
       activeId: "standard",
       referenceId: "standard",
       fretShift: 0,
+      showStandardOffset: true,
     };
   }
 
@@ -104,10 +105,24 @@
       if (!raw) return defaultState();
       var data = JSON.parse(raw);
       var tunings = Array.isArray(data.tunings) ? data.tunings.map(sanitize).filter(Boolean) : [];
-      if (!tunings.length) return { tunings: [], activeId: null, referenceId: null, fretShift: readShift(data.fretShift) };
+      if (!tunings.length) {
+        return {
+          tunings: [],
+          activeId: null,
+          referenceId: null,
+          fretShift: readShift(data.fretShift),
+          showStandardOffset: data.showStandardOffset !== false,
+        };
+      }
       var activeId = tunings.some(function (t) { return t.id === data.activeId; }) ? data.activeId : tunings[0].id;
       var referenceId = tunings.some(function (t) { return t.id === data.referenceId; }) ? data.referenceId : "standard";
-      return { tunings: tunings, activeId: activeId, referenceId: referenceId, fretShift: readShift(data.fretShift) };
+      return {
+        tunings: tunings,
+        activeId: activeId,
+        referenceId: referenceId,
+        fretShift: readShift(data.fretShift),
+        showStandardOffset: data.showStandardOffset !== false,
+      };
     } catch (error) {
       return defaultState();
     }
@@ -120,6 +135,7 @@
         activeId: state.activeId,
         referenceId: state.referenceId,
         fretShift: state.fretShift || 0,
+        showStandardOffset: state.showStandardOffset !== false,
       }));
     } catch (error) {}
   }
@@ -159,6 +175,22 @@
   function screenNotes(tuning) {
     var shift = state.fretShift || 0;
     return tuning.notes.map(function (midi) { return midi + shift; });
+  }
+
+  function adoptTuning(id) {
+    if (id !== state.activeId) state.fretShift = 0;
+    state.activeId = id;
+  }
+
+  function showsStandardOffset() {
+    return state.showStandardOffset !== false && !!state.referenceId && state.referenceId !== "standard";
+  }
+
+  function standardOffsetHtml(midi, index) {
+    if (!showsStandardOffset()) return "";
+    var delta = standardOffsetAt(midi, index);
+    var cls = delta > 0 ? "s-std over" : "s-std";
+    return '<span class="' + cls + '">(' + Music.formatOffset(delta) + ")</span>";
   }
 
   function holdSession() {
@@ -679,6 +711,15 @@
       markTape();
       return;
     }
+    if (Math.abs(Math.round(tapeTarget) - Math.round(tapeShown)) > 1) {
+      tapeShown = tapeTarget;
+      if (tapeRaf) clearTimeout(tapeRaf);
+      tapeRaf = 0;
+      tapeLast = 0;
+      placeTape();
+      markTape();
+      return;
+    }
     if (!tapeRaf) tapeRaf = setTimeout(function () { animateTape(performance.now()); }, 16);
   }
 
@@ -795,9 +836,10 @@
     root.innerHTML = screenNotes(tuning).map(function (midi, index) {
       var delta = offsetAt(midi, index);
       var cls = delta > 0 ? "plus" : delta < 0 ? "minus" : "zero";
+      var mark = standardOffsetHtml(midi, index);
       return '<div class="string-col" data-index="' + index + '">' +
         '<div class="s-meta">' +
-        '<span class="s-note">' + noteHtml(midi) + "</span>" +
+        '<span class="s-note">' + noteHtml(midi) + (mark ? " " + mark : "") + "</span>" +
         '<span class="s-off ' + cls + '">' + Music.formatOffset(delta) + "</span></div>" +
         '<div class="s-line-wrap"><div class="s-hit"></div><div class="s-line"></div></div></div>';
     }).join("");
@@ -1127,7 +1169,7 @@
         return { id: id, name: name, notes: notes, builtin: false, description: description };
       });
     }
-    state.activeId = id;
+    adoptTuning(id);
     persist();
     resetDetection();
     bufferCache.clear();
@@ -1141,7 +1183,7 @@
     document.getElementById("dialog").hidden = false;
     document.getElementById("dialog-ok").onclick = function () {
       state.tunings = state.tunings.filter(function (item) { return item.id !== id; });
-      if (state.activeId === id) state.activeId = state.tunings.length ? state.tunings[0].id : null;
+      if (state.activeId === id) adoptTuning(state.tunings.length ? state.tunings[0].id : null);
       if (state.referenceId === id) state.referenceId = state.tunings.some(function (item) { return item.id === "standard"; }) ? "standard" : null;
       persist();
       document.getElementById("dialog").hidden = true;
@@ -1234,6 +1276,10 @@
       return '<option value="' + esc(tuning.id) + '">' + esc(tuning.name) + "</option>";
     }).join("");
     if (state.referenceId) select.value = state.referenceId;
+    var toggle = document.getElementById("std-offset-toggle");
+    var shown = state.showStandardOffset !== false;
+    toggle.classList.toggle("on", shown);
+    toggle.setAttribute("aria-pressed", shown ? "true" : "false");
   }
 
   function renderRoute() {
@@ -1356,6 +1402,12 @@
       persist();
       if (active()) renderBoard();
       paintLive();
+    });
+    document.getElementById("std-offset-toggle").addEventListener("click", function () {
+      state.showStandardOffset = state.showStandardOffset === false;
+      persist();
+      renderSettings();
+      if (active()) renderBoard();
     });
     document.getElementById("fret-down").addEventListener("click", function () { transpose(-1); });
     document.getElementById("fret-up").addEventListener("click", function () { transpose(1); });
@@ -1498,7 +1550,7 @@
       }
       var open = event.target.closest("[data-open]");
       if (!open) return;
-      state.activeId = open.dataset.open;
+      adoptTuning(open.dataset.open);
       persist();
       resetDetection();
       location.hash = "tuner";
